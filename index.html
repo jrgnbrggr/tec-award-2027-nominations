@@ -1,0 +1,2551 @@
+<!DOCTYPE html>
+<html lang="en"><head><script data-bard-client-injected="true">(function(firebaseConfig, initialAuthToken, appId) {
+        window.__firebase_config = firebaseConfig;
+        window.__initial_auth_token = initialAuthToken;
+        window.__app_id = appId;
+            })("\n{\n  \"apiKey\": \"AIzaSyCqyCcs2R2e7AegGjvFAwG98wlamtbHvZY\",\n  \"authDomain\": \"bard-frontend.firebaseapp.com\",\n  \"projectId\": \"bard-frontend\",\n  \"storageBucket\": \"bard-frontend.firebasestorage.app\",\n  \"messagingSenderId\": \"175205271074\",\n  \"appId\": \"1:175205271074:web:2b7bd4d34d33bf38e6ec7b\"\n}\n","eyJhbGciOiJSUzI1NiIsImtpZCI6ImU1MzJlZTE3NDhmMzVlYzA5NDhjNzI4ODgzMWYwYjZmZTU3OThhZWIiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiJmaXJlYmFzZS1hZG1pbnNkay1mYnN2Y0BiYXJkLWZyb250ZW5kLmlhbS5nc2VydmljZWFjY291bnQuY29tIiwiYXVkIjoiaHR0cHM6Ly9pZGVudGl0eXRvb2xraXQuZ29vZ2xlYXBpcy5jb20vZ29vZ2xlLmlkZW50aXR5LmlkZW50aXR5dG9vbGtpdC52MS5JZGVudGl0eVRvb2xraXQiLCJ1aWQiOiIxMTA0MjAzNDUyMTk4NTI2OTczMCIsImlzcyI6ImZpcmViYXNlLWFkbWluc2RrLWZic3ZjQGJhcmQtZnJvbnRlbmQuaWFtLmdzZXJ2aWNlYWNjb3VudC5jb20iLCJjbGFpbXMiOnsiYXBwSWQiOiJjXzZmZjMwOTg1YTNmYzA1NDBfaW5kZXguaHRtbC00MzMifSwiZXhwIjoxNzk3MTEyNTgyLCJpYXQiOjE3OTcxMDg5ODIsImFsZyI6IlJTMjU2In0.ia4QhXpjnMVzQBeS-HLOGf7EOFZs-B6b1_4xLmra8kO3i-g9ZXEz_IVogqm01fv5LWN4kLBxwbnkiCOb_9zlZ9jcuT_H0pUdXrmiKoIal6Pm3Qubw4qZ01onuEldfq2Kk3o2mGyCSMGhsuDR2Vm4BHiV8Ca9WK8zOd17hwUZSwR_Gt1s3CAbBjbFCN28T1V3_YTWGZER4RIVZ72hUmIb8NY5R-Xs-4SEFhdsU_p-hgeMYtjecWIzKGxds1mKgrlzXe8-Msym9skm38NVmprm2edQVoihd2VUq9pcX9eRpM8-p9wNn7vm0jyw8g9F13ux4vJvcX7RdHYYTUgXnoTt6w","c_6ff30985a3fc0540_index.html-433")</script><script data-bard-client-injected="true">
+  document.addEventListener('input', (event) => {
+    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
+      const clonedDoc = document.cloneNode(true);
+      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      injectedScripts.forEach(el => el.remove());
+      window.parent.postMessage({
+        type: 'inlineEdit',
+        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+      }, '*');
+    }
+  });
+</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const SCROLL_KEYS = new Set([
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
+  ]);
+  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
+
+  function isTextEntryTarget(target) {
+    if (!target) return false;
+    const tagName = target.tagName;
+    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
+        tagName === 'SELECT' || target.isContentEditable === true;
+  }
+
+  // An element absorbs the key only if it both overflows on the axis being
+  // scrolled and is configured to scroll on that axis. The cheap dimension
+  // test runs first because getComputedStyle forces a style recalc, and this
+  // runs on every keypress. Each axis is read from its own longhand: the
+  // 'overflow' shorthand serializes as two values when the axes differ, which
+  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
+  function canScroll(node, horizontal) {
+    const overflows = horizontal ? node.scrollWidth > node.clientWidth
+                                 : node.scrollHeight > node.clientHeight;
+    if (!overflows) return false;
+    const style = window.getComputedStyle(node);
+    const overflow = horizontal ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  // Walks up from the event target so nested scrollers keep their behavior.
+  // <body> is included because pages that pin the root height make it the
+  // scroll container.
+  function hasScrollableAncestor(target, horizontal) {
+    let node = target;
+    while (node && node !== document.documentElement) {
+      if (canScroll(node, horizontal)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function rootCanScroll(horizontal) {
+    const scroller = document.scrollingElement || document.documentElement;
+    if (!scroller) return false;
+    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
+    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
+                      : scroller.scrollHeight > window.innerHeight + 1;
+  }
+
+  window.addEventListener('keydown', function(event) {
+    if (!SCROLL_KEYS.has(event.key)) return;
+    if (event.defaultPrevented) return;
+    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
+    // reserved for shortcuts, so none of them are scroll intent.
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+
+    const target = event.target;
+    if (isTextEntryTarget(target)) return;
+
+    // Anything that can still absorb the scroll gets to keep it.
+    const horizontal = HORIZONTAL_KEYS.has(event.key);
+    if (rootCanScroll(horizontal)) return;
+    if (hasScrollableAncestor(target, horizontal)) return;
+
+    event.preventDefault();
+  }, {capture: true, passive: false});
+})();</script><script data-bard-client-injected="true">(function() {
+  // Ensure this script is executed only once
+  if (window.firebaseAuthBridgeScriptLoaded) {
+    return;
+  }
+  window.firebaseAuthBridgeScriptLoaded = true;
+
+  let nextTokenPromiseId = 0;
+
+  // Stores { resolve, reject } for ongoing token requests
+  const pendingTokenPromises = {};
+
+  // Listen for messages from the Host Application
+  window.addEventListener('message', function(event) {
+
+    const messageData = event.data;
+
+  if (messageData && messageData.type === 'RESOLVE_NEW_FIREBASE_TOKEN') {
+      const { success, token, error, promiseId } = messageData ?? {};
+      if (pendingTokenPromises[promiseId]) {
+        if (success) {
+          pendingTokenPromises[promiseId].resolve(token);
+        } else {
+          pendingTokenPromises[promiseId].reject(new Error(error || 'Token refresh failed from host.'));
+        }
+        delete pendingTokenPromises[promiseId];
+      }
+    }
+  });
+
+  // Expose a function for the Generated App to request a new Firebase token
+  window.requestNewFirebaseToken = function() {
+    const currentPromiseId = nextTokenPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingTokenPromises[currentPromiseId] = { resolve, reject };
+    });
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'REQUEST_NEW_FIREBASE_TOKEN',
+        promiseId: currentPromiseId
+      }, '*');
+    } else {
+      pendingTokenPromises[currentPromiseId].reject(new Error('No parent window to request token from.'));
+      delete pendingTokenPromises[currentPromiseId];
+    }
+    return promise;
+  };
+})();</script><script data-bard-client-injected="true">
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
+function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
+
+ Copyright The Closure Library Authors.
+ SPDX-License-Identifier: Apache-2.0
+*/
+function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
+let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
+null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
+G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
+16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
+(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
+(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
+url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
+</script><script data-bard-client-injected="true">((function(modelInformation) {
+  const originalFetch = window.fetch;
+  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
+  let googleLlmBaseApiUrls = [
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
+  ];
+  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+    );
+  });
+  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+
+  const pendingFetchResolvers = {};
+  let nextPromiseId = 0;
+
+  function handleStringInput(input, optionsArgument) {
+    const actualUrl = input;
+    const fetchCallArgs = [actualUrl, optionsArgument];
+    const effectiveOptions = optionsArgument || {};
+    const bodyForApiKeyCheck = effectiveOptions.body;
+    const bodyForPostMessage = effectiveOptions.body;
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  function handleRequestInput(input, optionsArgument) {
+    const actualUrl = input.url;
+    const fetchCallArgs = [input, optionsArgument];
+    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (optionsArgument) {
+      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
+      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
+      if ('body' in optionsArgument) {
+        bodyForApiKeyCheck = optionsArgument.body;
+        bodyForPostMessage = optionsArgument.body;
+      } else {
+        bodyForApiKeyCheck = undefined;
+        bodyForPostMessage = input.body;
+      }
+    } else {
+      bodyForApiKeyCheck = undefined;
+      bodyForPostMessage = input.body;
+    }
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  window.fetch = function(input, optionsArgument) {
+    let actualUrl;
+    let fetchCallArgs;
+    let effectiveOptions = {};
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (typeof input === 'string') {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
+    } else if (input instanceof Request) {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
+    } else {
+      return originalFetch.apply(window, [input, optionsArgument]);
+    }
+
+    effectiveOptions.method = effectiveOptions.method || 'GET';
+    if (!effectiveOptions.headers) {
+      effectiveOptions.headers = new Headers();
+    }
+
+
+    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
+      let apiKeyIsNull = true;
+
+      const regex = new RegExp("models/([^:]+)");
+      const modelNameMatch = actualUrl.match(regex);
+      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
+
+
+      try {
+        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
+        const apiKeyParam = urlObject.searchParams.get('key');
+        if (apiKeyParam) {
+          apiKeyIsNull = false;
+        }
+      } catch (e) {
+        // Continue checks even if URL parsing fails
+      }
+
+      if (apiKeyIsNull && effectiveOptions.headers) {
+        const h = new Headers(effectiveOptions.headers);
+        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
+        if (apiKeyHeaderValue) {
+          apiKeyIsNull = false;
+          return originalFetch.apply(window, fetchCallArgs);
+        }
+      }
+
+      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
+        try {
+          const bodyData = JSON.parse(bodyForApiKeyCheck);
+          if (bodyData && bodyData.apiKey) {
+            apiKeyIsNull = false;
+            return originalFetch.apply(window, fetchCallArgs);
+          }
+        } catch (e) {
+          // Ignore JSON parsing errors
+        }
+      }
+
+      if(apiKeyIsNull) {
+        const promiseId = nextPromiseId++;
+        const promise = new Promise((resolve) => {
+          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
+            delete pendingFetchResolvers[promiseId];
+            resolve(resolvedResponse);
+          };
+        });
+
+        let serializedBodyForPostMessage;
+        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
+            serializedBodyForPostMessage = bodyForPostMessage;
+        } else if (bodyForPostMessage instanceof ReadableStream) {
+            serializedBodyForPostMessage = null;
+        } else {
+            try {
+                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
+            } catch (e) {
+                serializedBodyForPostMessage = null;
+            }
+        }
+
+        const messageOptions = {
+            method: effectiveOptions.method,
+            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
+            body: serializedBodyForPostMessage
+        };
+
+        window.parent.postMessage({
+          type: 'requestFetch',
+          url: actualUrl,
+          modelName: modelName,
+          options: messageOptions,
+          promiseId: promiseId,
+        }, '*');
+
+        return promise;
+      }
+      return originalFetch.apply(window, fetchCallArgs);
+    }
+    return originalFetch.apply(window, fetchCallArgs);
+  };
+
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'resolveFetch') {
+      const { promiseId, response } = event.data;
+      if (pendingFetchResolvers[promiseId]) {
+        try {
+          const reconstructedResponse = new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: new Headers(response.headers),
+          });
+          pendingFetchResolvers[promiseId](reconstructedResponse);
+        } catch (error) {
+          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
+        }
+      }
+    }
+  });
+
+}))({"textModelName":"gemini-3.5-flash-lite","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025","gemini-3-flash-preview","gemini-3.8-flash"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
+  const OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (let cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (e) {
+      // Ignore engines that do not support :popover-open.
+    }
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return (
+      Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0
+    );
+  }
+
+  function shouldIgnoreEscape(event) {
+    return (
+      event.key !== 'Escape' ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.repeat ||
+      event.keyCode === 229 ||
+      isNonEmptySearchInput(event.target)
+    );
+  }
+
+  let shouldIgnoreCaptureState = false;
+
+  window.addEventListener(
+    'keydown',
+    function(event) {
+      if (event.key === 'Escape') {
+        shouldIgnoreCaptureState =
+          hasOpenOverlay() || isNonEmptySearchInput(event.target);
+      }
+    },
+    {capture: true},
+  );
+
+  window.addEventListener('keydown', function(event) {
+    if (
+      shouldIgnoreEscape(event) ||
+      event.defaultPrevented ||
+      shouldIgnoreCaptureState
+    ) {
+      return;
+    }
+    const wasBlockedOnCapture = shouldIgnoreCaptureState;
+    queueMicrotask(function() {
+      if (event.defaultPrevented || wasBlockedOnCapture) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({'type': 'escapeKey'}, '*');
+      }
+    });
+  });
+})();</script><script data-bard-client-injected="true">(function() {
+  function normalizeSlug(str) {
+    try {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^p{L}p{N}s_-]/gu, '')
+        .replace(/s+/g, '-');
+    } catch (e) {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9s_-]/g, '')
+        .replace(/s+/g, '-');
+    }
+  }
+
+  function findTargetElement(hash) {
+    if (!hash || hash === '#') {
+      return null;
+    }
+    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
+    let decodedId = rawId;
+    try {
+      decodedId = decodeURIComponent(rawId);
+    } catch (e) {
+      // Ignore URI malformed errors.
+    }
+
+    // 1. Direct ID match (raw and decoded).
+    let target = document.getElementById(rawId) || document.getElementById(decodedId);
+    if (target) {
+      return target;
+    }
+
+    // 2. Name attribute match (<a name="...">).
+    try {
+      if (typeof CSS !== 'undefined' && CSS.escape) {
+        target =
+          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
+          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
+      } else {
+        const namedElements = document.getElementsByName(rawId);
+        if (namedElements && namedElements.length > 0) {
+          return namedElements[0];
+        }
+      }
+    } catch (e) {
+      // Ignore querySelector syntax errors.
+    }
+    if (target) {
+      return target;
+    }
+
+    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
+    const targetSlug = normalizeSlug(decodedId);
+    if (targetSlug) {
+      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        if (normalizeSlug(heading.textContent || '') === targetSlug) {
+          return heading;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  document.addEventListener('click', function(event) {
+    const target = event.target;
+    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (
+      !href ||
+      href.trim().toLowerCase().startsWith('javascript:') ||
+      anchor.hasAttribute('download')
+    ) {
+      return;
+    }
+
+    // Check if the link is an in-page hash / anchor link.
+    if (href.startsWith('#')) {
+      event.preventDefault();
+      const targetElement = findTargetElement(href);
+      if (targetElement) {
+        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+      return;
+    }
+
+    // Check if the URL has the same origin/pathname but with a hash.
+    try {
+      const url = new URL(anchor.href, window.location.href);
+      if (
+        url.hash &&
+        url.origin === window.location.origin &&
+        url.pathname === window.location.pathname
+      ) {
+        event.preventDefault();
+        const targetElement = findTargetElement(url.hash);
+        if (targetElement) {
+          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+        return;
+      }
+    } catch (e) {
+      // Fall through if URL parsing fails.
+    }
+
+    // For all external or full navigation links, prevent iframe-level navigation
+    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
+    // safely in a new tab/window.
+    if (anchor.target !== '_blank') {
+      event.preventDefault();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    }
+  }, {capture: true});
+})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TEC Award 2027 | Transducers 2027 &amp; Eurosensors XXXIX — Stockholm</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            nordic: {
+              950: '#041226',
+              900: '#0a2540',
+              800: '#005293',
+              700: '#0066a1',
+              600: '#0284c7',
+              100: '#e0effa',
+              50: '#f4f7fa',
+            },
+            swedish: {
+              gold: '#fecc02',
+              amber: '#d97706',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f4f7fa;
+      color: #1e293b;
+      font-family: 'Inter', sans-serif;
+    }
+    .nordic-hero-pattern {
+      background-color: #0a2540;
+      background-image:
+        radial-gradient(circle at 86% 18%, rgba(0, 102, 161, 0.58) 0%, transparent 48%),
+        radial-gradient(circle at 12% 88%, rgba(254, 204, 2, 0.14) 0%, transparent 42%),
+        linear-gradient(135deg, #041226 0%, #0a2540 52%, #005293 100%);
+    }
+    .step-transition {
+      animation: fadeSlideIn 0.25s ease-out;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Inter, system-ui, -apple-system, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.sticky{position:sticky}.inset-0{inset:0px}.top-0{top:0px}.z-20{z-index:20}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-2{margin-bottom:0.5rem}.mb-6{margin-bottom:1.5rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-1\.5{margin-top:0.375rem}.mt-12{margin-top:3rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-1\.5{height:0.375rem}.h-10{height:2.5rem}.h-12{height:3rem}.h-16{height:4rem}.h-2{height:0.5rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-9{height:2.25rem}.h-auto{height:auto}.h-px{height:1px}.max-h-\[90vh\]{max-height:90vh}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-12{width:3rem}.w-16{width:4rem}.w-2{width:0.5rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-6{width:1.5rem}.w-9{width:2.25rem}.w-full{width:100%}.min-w-0{min-width:0px}.min-w-\[12px\]{min-width:12px}.min-w-\[130px\]{min-width:130px}.max-w-2xl{max-width:42rem}.max-w-3xl{max-width:48rem}.max-w-5xl{max-width:64rem}.max-w-\[390px\]{max-width:390px}.max-w-lg{max-width:32rem}.max-w-none{max-width:none}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}@keyframes spin{to{transform:rotate(360deg)}}.animate-spin{animation:spin 1s linear infinite}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.list-decimal{list-style-type:decimal}.list-disc{list-style-type:disc}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.gap-7{gap:1.75rem}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.space-y-6 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem * var(--tw-space-y-reverse))}.self-start{align-self:flex-start}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-b-2{border-bottom-width:2px}.border-b-4{border-bottom-width:4px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-nordic-100{--tw-border-opacity:1;border-color:rgb(224 239 250 / var(--tw-border-opacity, 1))}.border-red-100{--tw-border-opacity:1;border-color:rgb(254 226 226 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-200\/70{border-color:rgb(226 232 240 / 0.7)}.border-slate-200\/80{border-color:rgb(226 232 240 / 0.8)}.border-slate-200\/90{border-color:rgb(226 232 240 / 0.9)}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-swedish-gold{--tw-border-opacity:1;border-color:rgb(254 204 2 / var(--tw-border-opacity, 1))}.border-swedish-gold\/40{border-color:rgb(254 204 2 / 0.4)}.border-swedish-gold\/90{border-color:rgb(254 204 2 / 0.9)}.border-white\/10{border-color:rgb(255 255 255 / 0.1)}.border-white\/15{border-color:rgb(255 255 255 / 0.15)}.bg-amber-50\/75{background-color:rgb(255 251 235 / 0.75)}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-nordic-100{--tw-bg-opacity:1;background-color:rgb(224 239 250 / var(--tw-bg-opacity, 1))}.bg-nordic-50{--tw-bg-opacity:1;background-color:rgb(244 247 250 / var(--tw-bg-opacity, 1))}.bg-nordic-50\/40{background-color:rgb(244 247 250 / 0.4)}.bg-nordic-50\/70{background-color:rgb(244 247 250 / 0.7)}.bg-nordic-50\/80{background-color:rgb(244 247 250 / 0.8)}.bg-nordic-700{--tw-bg-opacity:1;background-color:rgb(0 102 161 / var(--tw-bg-opacity, 1))}.bg-nordic-800{--tw-bg-opacity:1;background-color:rgb(0 82 147 / var(--tw-bg-opacity, 1))}.bg-nordic-900{--tw-bg-opacity:1;background-color:rgb(10 37 64 / var(--tw-bg-opacity, 1))}.bg-nordic-950{--tw-bg-opacity:1;background-color:rgb(4 18 38 / var(--tw-bg-opacity, 1))}.bg-nordic-950\/75{background-color:rgb(4 18 38 / 0.75)}.bg-red-50{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.bg-slate-200\/70{background-color:rgb(226 232 240 / 0.7)}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-50\/70{background-color:rgb(248 250 252 / 0.7)}.bg-slate-900\/65{background-color:rgb(15 23 42 / 0.65)}.bg-swedish-gold{--tw-bg-opacity:1;background-color:rgb(254 204 2 / var(--tw-bg-opacity, 1))}.bg-swedish-gold\/20{background-color:rgb(254 204 2 / 0.2)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-white\/95{background-color:rgb(255 255 255 / 0.95)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-nordic-800{--tw-gradient-from:#005293 var(--tw-gradient-from-position);--tw-gradient-to:rgb(0 82 147 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-nordic-900{--tw-gradient-from:#0a2540 var(--tw-gradient-from-position);--tw-gradient-to:rgb(10 37 64 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-nordic-950{--tw-gradient-from:#041226 var(--tw-gradient-from-position);--tw-gradient-to:rgb(4 18 38 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-nordic-700{--tw-gradient-to:rgb(0 102 161 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #0066a1 var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-nordic-900{--tw-gradient-to:rgb(10 37 64 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #0a2540 var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-nordic-800{--tw-gradient-to:#005293 var(--tw-gradient-to-position)}.to-swedish-gold{--tw-gradient-to:#fecc02 var(--tw-gradient-to-position)}.p-1{padding:0.25rem}.p-1\.5{padding:0.375rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.px-7{padding-left:1.75rem;padding-right:1.75rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-1\.5{padding-bottom:0.375rem}.pb-2\.5{padding-bottom:0.625rem}.pl-5{padding-left:1.25rem}.pt-1{padding-top:0.25rem}.pt-2{padding-top:0.5rem}.pt-3{padding-top:0.75rem}.pt-4{padding-top:1rem}.text-left{text-align:left}.text-center{text-align:center}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.italic{font-style:italic}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-nordic-700{--tw-text-opacity:1;color:rgb(0 102 161 / var(--tw-text-opacity, 1))}.text-nordic-800{--tw-text-opacity:1;color:rgb(0 82 147 / var(--tw-text-opacity, 1))}.text-nordic-900{--tw-text-opacity:1;color:rgb(10 37 64 / var(--tw-text-opacity, 1))}.text-nordic-950{--tw-text-opacity:1;color:rgb(4 18 38 / var(--tw-text-opacity, 1))}.text-red-600{--tw-text-opacity:1;color:rgb(220 38 38 / var(--tw-text-opacity, 1))}.text-sky-200{--tw-text-opacity:1;color:rgb(186 230 253 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-swedish-gold{--tw-text-opacity:1;color:rgb(254 204 2 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.decoration-slate-500{-webkit-text-decoration-color:#64748b;text-decoration-color:#64748b}.underline-offset-2{text-underline-offset:2px}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-25{opacity:0.25}.opacity-75{opacity:0.75}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.marker\:text-nordic-700 *::marker{color:rgb(0 102 161 )}.marker\:text-nordic-700::marker{color:rgb(0 102 161 )}.selection\:bg-nordic-700 *::selection{--tw-bg-opacity:1;background-color:rgb(0 102 161 / var(--tw-bg-opacity, 1))}.selection\:text-white *::selection{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.selection\:bg-nordic-700::selection{--tw-bg-opacity:1;background-color:rgb(0 102 161 / var(--tw-bg-opacity, 1))}.selection\:text-white::selection{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:border-nordic-700:hover{--tw-border-opacity:1;border-color:rgb(0 102 161 / var(--tw-border-opacity, 1))}.hover\:bg-amber-300:hover{--tw-bg-opacity:1;background-color:rgb(252 211 77 / var(--tw-bg-opacity, 1))}.hover\:bg-nordic-50\/50:hover{background-color:rgb(244 247 250 / 0.5)}.hover\:bg-nordic-800:hover{--tw-bg-opacity:1;background-color:rgb(0 82 147 / var(--tw-bg-opacity, 1))}.hover\:bg-nordic-900:hover{--tw-bg-opacity:1;background-color:rgb(10 37 64 / var(--tw-bg-opacity, 1))}.hover\:bg-red-50:hover{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.hover\:bg-white:hover{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/10:hover{background-color:rgb(255 255 255 / 0.1)}.hover\:text-nordic-700:hover{--tw-text-opacity:1;color:rgb(0 102 161 / var(--tw-text-opacity, 1))}.hover\:text-nordic-900:hover{--tw-text-opacity:1;color:rgb(10 37 64 / var(--tw-text-opacity, 1))}.hover\:text-red-700:hover{--tw-text-opacity:1;color:rgb(185 28 28 / var(--tw-text-opacity, 1))}.hover\:text-slate-600:hover{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.hover\:text-swedish-gold:hover{--tw-text-opacity:1;color:rgb(254 204 2 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:underline:hover{-webkit-text-decoration-line:underline;text-decoration-line:underline}.focus\:border-nordic-700:focus{--tw-border-opacity:1;border-color:rgb(0 102 161 / var(--tw-border-opacity, 1))}.focus\:bg-white:focus{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-nordic-700:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(0 102 161 / var(--tw-ring-opacity, 1))}.focus\:ring-nordic-700\/20:focus{--tw-ring-color:rgb(0 102 161 / 0.2)}.focus\:ring-nordic-700\/30:focus{--tw-ring-color:rgb(0 102 161 / 0.3)}.disabled\:cursor-not-allowed:disabled{cursor:not-allowed}.disabled\:opacity-60:disabled{opacity:0.6}@media (min-width: 640px){.sm\:col-span-2{grid-column:span 2 / span 2}.sm\:inline{display:inline}.sm\:max-w-\[440px\]{max-width:440px}.sm\:max-w-md{max-width:28rem}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:justify-between{justify-content:space-between}.sm\:gap-2{gap:0.5rem}.sm\:gap-4{gap:1rem}.sm\:p-10{padding:2.5rem}.sm\:p-4{padding:1rem}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:p-8{padding:2rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:py-11{padding-top:2.75rem;padding-bottom:2.75rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:inline{display:inline}.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}}@media (min-width: 1024px){.lg\:min-w-\[275px\]{min-width:275px}.lg\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.lg\:flex-row{flex-direction:row}.lg\:items-center{align-items:center}.lg\:justify-between{justify-content:space-between}}</style></head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-nordic-700 selection:text-white">
+
+  <!-- Top Conference Ribbon -->
+  <div class="bg-nordic-950 text-slate-200 text-xs border-b border-white/10">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center gap-1.5 font-semibold tracking-wider uppercase text-swedish-gold">
+          <span class="w-2 h-2 rounded-full bg-swedish-gold"></span>
+          20 – 24 JUNE 2027 • STOCKHOLM WATERFRONT
+        </span>
+        <span class="hidden md:inline text-slate-500">|</span>
+        <span class="hidden md:inline text-slate-300">Transducers Early Career (TEC) Award 2027 Nomination Portal</span>
+      </div>
+      <div class="flex items-center gap-3 sm:gap-4">
+        <a href="https://transducers-eurosensors2027.org/" target="_blank" rel="noopener noreferrer" class="hover:text-white transition underline decoration-slate-500 underline-offset-2">
+          Conference Home
+        </a>
+        <a href="https://transducers-eurosensors2027.org/awards/early_career_award.html" target="_blank" rel="noopener noreferrer" class="hover:text-swedish-gold transition underline decoration-slate-500 underline-offset-2">
+          Official Award Page ↗
+        </a>
+        
+      </div>
+    </div>
+  </div>
+
+  <!-- Hero Banner with Stacked Stockholm Tr27 Wordmark -->
+  <header class="nordic-hero-pattern text-white shadow-md border-b-4 border-swedish-gold">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-11">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-7">
+        <div class="space-y-4 max-w-3xl">
+          <!-- Stacked EUROSENSORS XXXIX / TRANSDUCERS / STOCKHOLM SWEDEN 2027 SVG Wordmark -->
+          <div class="inline-block bg-white/95 backdrop-blur-xs rounded-2xl p-3.5 sm:p-4 shadow-lg border-2 border-swedish-gold/90">
+            <svg class="w-full max-w-[390px] sm:max-w-[440px] h-auto block" viewBox="0 0 680 155" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="EUROSENSORS XXXIX TRANSDUCERS STOCKHOLM SWEDEN 2027 Logo">
+              <text x="674" y="34" text-anchor="end" font-family="Inter, Arial Black, Impact, sans-serif" font-weight="900" font-size="31" letter-spacing="0.5">
+                <tspan fill="#0066a1" stroke="#041226" stroke-width="1.2" paint-order="stroke">EUROSENSORS </tspan>
+                <tspan fill="#ffffff" stroke="#041226" stroke-width="2.2" paint-order="stroke">XXXIX</tspan>
+              </text>
+              <text x="340" y="103" text-anchor="middle" font-family="Inter, Arial Black, Impact, sans-serif" font-weight="900" font-size="83" letter-spacing="-1.2" fill="#0066a1" stroke="#041226" stroke-width="3.2" paint-order="stroke">
+                TRANSDUCERS
+              </text>
+              <text x="340" y="143" text-anchor="middle" font-family="Inter, Arial Black, Impact, sans-serif" font-weight="900" font-size="36" letter-spacing="0.8">
+                <tspan fill="#ffffff" stroke="#041226" stroke-width="2.4" paint-order="stroke">STOCKHOLM </tspan>
+                <tspan fill="#0066a1" stroke="#041226" stroke-width="1.6" paint-order="stroke">SWEDEN </tspan>
+                <tspan fill="#ffffff" stroke="#041226" stroke-width="2.4" paint-order="stroke">2027</tspan>
+              </text>
+            </svg>
+          </div>
+
+          <div class="text-xs sm:text-sm text-sky-200 font-medium">
+            20 – 24 June 2027 • Stockholm Waterfront, Sweden | Transducers Early Career (TEC) Award 2027 Nomination Portal
+          </div>
+
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+            Transducers Early Career (TEC) Award <span class="text-swedish-gold">2027</span>
+          </h1>
+          <p class="text-sm sm:text-base text-slate-200 leading-relaxed">
+            International Steering Committee (ISC) Nomination Portal — honoring outstanding early-career advances by individuals or interdisciplinary teams (up to 3 members) in solid-state sensors, actuators, and microsystems.
+          </p>
+        </div>
+
+        <!-- Sponsor & Host Badge -->
+        <div class="bg-nordic-950/75 backdrop-blur-sm border border-swedish-gold/40 rounded-2xl p-5 lg:min-w-[275px] shrink-0 space-y-3 shadow-lg">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-sky-200 font-semibold">Official Award Sponsor</div>
+            <div class="text-lg font-extrabold text-white mt-0.5">Melexis, BELGIUM</div>
+            <div class="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full bg-swedish-gold/20 border border-swedish-gold/40 text-xs font-bold text-swedish-gold">
+              Prize Money: 5,000 USD
+            </div>
+          </div>
+          <div class="pt-3 border-t border-white/15 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-300">Venue:</span>
+              <span class="font-semibold text-white">Stockholm Waterfront</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-300">Dates:</span>
+              <span class="font-semibold text-white">20 – 24 June 2027</span>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-slate-300">Drive Backend:</span>
+              <span id="connection-badge" class="font-semibold text-emerald-300">Connected to Google Drive</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Stepper Progress Navigation -->
+  <div class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5">
+      <nav aria-label="Nomination Progress" class="flex items-center justify-between gap-1 sm:gap-2 overflow-x-auto">
+        <button type="button" onclick="goToStep(1)" id="step-btn-1" class="step-pill flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition shrink-0 bg-nordic-900 text-white">
+          <span class="step-num w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-swedish-gold text-nordic-950">1</span>
+          <span>Overview &amp; Criteria</span>
+        </button>
+        <div class="h-px bg-slate-200 flex-1 min-w-[12px]"></div>
+        <button type="button" onclick="goToStep(2)" id="step-btn-2" class="step-pill flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition shrink-0 text-slate-500 hover:bg-slate-100">
+          <span class="step-num w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-slate-200 text-slate-600">2</span>
+          <span>Nominator</span>
+        </button>
+        <div class="h-px bg-slate-200 flex-1 min-w-[12px]"></div>
+        <button type="button" onclick="goToStep(3)" id="step-btn-3" class="step-pill flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition shrink-0 text-slate-500 hover:bg-slate-100">
+          <span class="step-num w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-slate-200 text-slate-600">3</span>
+          <span>Nominee &amp; Referees</span>
+        </button>
+        <div class="h-px bg-slate-200 flex-1 min-w-[12px]"></div>
+        <button type="button" onclick="goToStep(4)" id="step-btn-4" class="step-pill flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition shrink-0 text-slate-500 hover:bg-slate-100">
+          <span class="step-num w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-slate-200 text-slate-600">4</span>
+          <span>Highlights &amp; Impact</span>
+        </button>
+        <div class="h-px bg-slate-200 flex-1 min-w-[12px]"></div>
+        <button type="button" onclick="goToStep(5)" id="step-btn-5" class="step-pill flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition shrink-0 text-slate-500 hover:bg-slate-100">
+          <span class="step-num w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-slate-200 text-slate-600">5</span>
+          <span>PDF Upload &amp; Submit</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Main Form Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8">
+
+    <!-- Inline Notification Banner -->
+    <div id="status-banner" class="hidden mb-6 rounded-xl p-4 border flex items-start justify-between gap-3 shadow-sm">
+      <div class="flex items-start gap-3">
+        <span id="status-icon" class="mt-0.5 shrink-0"></span>
+        <div>
+          <h4 id="status-title" class="text-sm font-bold"></h4>
+          <p id="status-message" class="text-xs sm:text-sm mt-0.5"></p>
+        </div>
+      </div>
+      <button type="button" onclick="hideBanner()" class="text-slate-400 hover:text-slate-600 p-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <form id="tec-nomination-form" novalidate="">
+
+      <!-- ========================================================= -->
+      <!-- SECTION 1: OVERVIEW, COMMITTEE, TIMELINE & ELIGIBILITY    -->
+      <!-- ========================================================= -->
+      <section id="section-1" class="step-section step-transition space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="h-1.5 bg-gradient-to-r from-nordic-900 via-nordic-700 to-swedish-gold"></div>
+          <div class="p-6 sm:p-8 space-y-6">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-nordic-700">Section 1 of 5</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-nordic-900 mt-1">
+                Call for Nominations — TEC Award 2027
+              </h2>
+            </div>
+
+            <div class="prose prose-slate max-w-none text-sm sm:text-base text-slate-700 space-y-3 leading-relaxed">
+              <p>
+                Dear members of the International Steering Committee (ISC) of the <strong>Transducers 2027 &amp; Eurosensors XXXIX</strong> conference (20 – 24 June 2027, Stockholm Waterfront, Sweden),
+              </p>
+              <p>
+                The <strong>Transducers Early Career (TEC) Award</strong> was established by the Transducers International Steering Committee to celebrate the 20th edition of the Transducers Conference in 2019. The award is generously sponsored by <strong>Melexis, BELGIUM</strong>, with prize money of <strong>5,000 USD</strong>.
+              </p>
+              <p>
+                The TEC Award acknowledges and honors advances in the design, fabrication, and/or commercialization of solid-state sensors, actuators, and microsystems. The awardees' contributions must be innovative, of high impact, and widely recognized by the transducers community. The awardees—who are <strong>not older than 35</strong> by the time of the conference (24 June 2027, with allowances for career breaks)—showed either high potential for a successful academic or industrial career or demonstrated entrepreneurship as founders of a start-up or early-stage company.
+              </p>
+              <p>
+                In order to emphasize the importance of interdisciplinary collaboration in the domain, <strong>the award is not limited to individuals, but is open to teams of a maximum of three members</strong>. Members of the International Steering Committee nominate candidates, and the Transducers Early Career Award Committee selects the winner or winning team.
+              </p>
+            </div>
+
+            <!-- Two-Column Committee & Timeline Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-2">
+              <!-- Award Committee Card -->
+              <div class="bg-nordic-50 rounded-xl p-5 border border-slate-200/90 space-y-3">
+                <div class="flex items-center gap-2 text-nordic-900 font-bold text-sm">
+                  <svg class="w-4 h-4 text-nordic-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                  </svg>
+                  <span>2027 Award Committee Members</span>
+                </div>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                  Evaluated by the Award Chair and the conference chairs from the past, current, and upcoming editions:
+                </p>
+                <ul class="text-xs text-slate-700 space-y-1.5">
+                  <li class="flex items-start gap-2">
+                    <span class="font-semibold text-nordic-900 min-w-[130px]">Chair:</span>
+                    <span>Jürgen Brugger</span>
+                  </li>
+                  <li class="flex items-start gap-2">
+                    <span class="font-semibold text-nordic-900 min-w-[130px]">Transducers 2025:</span>
+                    <span>Jack Judy and Ellis Meng</span>
+                  </li>
+                  <li class="flex items-start gap-2">
+                    <span class="font-semibold text-nordic-900 min-w-[130px]">Transducers 2027:</span>
+                    <span>Frank Niklaus and Göran Stemme</span>
+                  </li>
+                  <li class="flex items-start gap-2">
+                    <span class="font-semibold text-nordic-900 min-w-[130px]">Transducers 2029:</span>
+                    <span>Aron Michael and Dzung Dao</span>
+                  </li>
+                </ul>
+              </div>
+
+              <!-- Key Dates & Timeline Card (Inline Editable by Chair) -->
+              <div class="bg-nordic-50 rounded-xl p-5 border border-slate-200/90 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 text-nordic-900 font-bold text-sm">
+                    <svg class="w-4 h-4 text-nordic-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                    <span>2027 Key Dates &amp; Timeline</span>
+                  </div>
+                  <span class="text-[11px] text-slate-500 italic">Click any date to edit</span>
+                </div>
+                <ul class="text-xs text-slate-700 space-y-2">
+                  <li class="flex items-center justify-between gap-2 border-b border-slate-200/70 pb-1.5">
+                    <span class="text-slate-600">Call for Nominations Opens:</span>
+                    <span id="date-open" contenteditable="true" onblur="syncTimelineEdits()" class="font-semibold text-nordic-900 px-1.5 py-0.5 rounded hover:bg-white focus:bg-white focus:ring-2 focus:ring-nordic-700/30 outline-none">December 2026</span>
+                  </li>
+                  <li class="flex items-center justify-between gap-2 border-b border-slate-200/70 pb-1.5">
+                    <span class="text-slate-600">Nomination Submission Deadline:</span>
+                    <span id="date-deadline" contenteditable="true" onblur="syncTimelineEdits()" class="font-semibold text-nordic-900 px-1.5 py-0.5 rounded hover:bg-white focus:bg-white focus:ring-2 focus:ring-nordic-700/30 outline-none">April 15, 2027</span>
+                  </li>
+                  <li class="flex items-center justify-between gap-2 border-b border-slate-200/70 pb-1.5">
+                    <span class="text-slate-600">Committee Evaluation Deadline:</span>
+                    <span id="date-eval" contenteditable="true" onblur="syncTimelineEdits()" class="font-semibold text-nordic-900 px-1.5 py-0.5 rounded hover:bg-white focus:bg-white focus:ring-2 focus:ring-nordic-700/30 outline-none">April 30, 2027</span>
+                  </li>
+                  <li class="flex items-center justify-between gap-2">
+                    <span class="text-slate-600">Award Ceremony (Stockholm):</span>
+                    <span id="date-ceremony" contenteditable="true" onblur="syncTimelineEdits()" class="font-semibold text-nordic-900 px-1.5 py-0.5 rounded hover:bg-white focus:bg-white focus:ring-2 focus:ring-nordic-700/30 outline-none">20 – 24 June 2027</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Previous Award Recipients Roll of Honor -->
+            <div class="bg-gradient-to-br from-nordic-950 via-nordic-900 to-nordic-800 text-white rounded-xl p-5 sm:p-6 shadow-xs space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-5 rounded-full bg-swedish-gold inline-block"></span>
+                  <h3 class="text-sm sm:text-base font-bold tracking-tight">
+                    Previous Transducers Early Career Award Recipients (2019–2025)
+                  </h3>
+                </div>
+                <span class="text-[11px] uppercase tracking-wider text-sky-200 font-semibold hidden sm:inline">Roll of Honor</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div class="bg-white/10 border border-white/15 rounded-lg p-3.5">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-swedish-gold">Transducers 2025 • Orlando, USA</div>
+                  <div class="text-sm font-bold text-white mt-0.5">Professor Jae-Young Yoo</div>
+                  <div class="text-xs text-slate-200">Sungkyunkwan University (SKKU), KOREA</div>
+                </div>
+                <div class="bg-white/10 border border-white/15 rounded-lg p-3.5">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-swedish-gold">Transducers 2023 • Kyoto, JAPAN</div>
+                  <div class="text-sm font-bold text-white mt-0.5">Professor Azadeh Ansari</div>
+                  <div class="text-xs text-slate-200">Georgia Institute of Technology, USA</div>
+                </div>
+                <div class="bg-white/10 border border-white/15 rounded-lg p-3.5">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-swedish-gold">Transducers 2021 • Virtual</div>
+                  <div class="text-sm font-bold text-white mt-0.5">Professor Ming-Huang Li</div>
+                  <div class="text-xs text-slate-200">National Tsing Hua University, TAIWAN</div>
+                </div>
+                <div class="bg-white/10 border border-white/15 rounded-lg p-3.5">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-swedish-gold">Transducers 2019 • Berlin, GERMANY</div>
+                  <div class="text-sm font-bold text-white mt-0.5">Professor Dana Weinstein</div>
+                  <div class="text-xs text-slate-200">Purdue University, USA</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Eligibility Criteria Box -->
+            <div class="border border-slate-200 rounded-xl p-5 sm:p-6 bg-white space-y-3">
+              <h3 class="text-sm sm:text-base font-bold text-nordic-900 flex items-center gap-2">
+                <span class="w-2 h-5 rounded-full bg-swedish-gold inline-block"></span>
+                <span>TRANSDUCERS Early Career Award Eligibility Criteria</span>
+              </h3>
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-700 list-disc pl-5 marker:text-nordic-700">
+                <li>Nominations can be made by any member of the <strong>Transducers International Steering Committee (ISC)</strong>, excluding members of the Award Committee.</li>
+                <li>Open to <strong>individuals OR interdisciplinary teams of a maximum of three members</strong>.</li>
+                <li>Each candidate must be <strong>35 years old or younger</strong> on the final day of the Transducers 2027 conference (<strong>24 June 2027</strong>), with allowances for documented career breaks.</li>
+                <li>Candidates may have founded or co-founded a start-up or early-stage company as part of their achievements.</li>
+                <li>Applications are welcomed from all areas within the scope of the TRANSDUCERS conference, including design, process development, manufacturing technology, computer science, general management, marketing, and product design.</li>
+                <li>Accomplishments should be evidenced by high-quality research and/or commercialization outcomes, such as publications, intellectual property, patents, awards, prizes, citations, and other forms of recognition.</li>
+                <li>Nominees must have significantly contributed to sustainable research achievements or innovative product development, <strong>primarily based on their own ideas and independent work, separate from their (PhD) advisors</strong>.</li>
+                <li>Early career accomplishments should demonstrate clear potential for a successful academic or industrial career.</li>
+              </ul>
+            </div>
+
+            <!-- Eligibility Confirmation Checkbox -->
+            <div class="bg-nordic-50/80 border border-nordic-100 rounded-xl p-5">
+              <label class="flex items-start gap-3 cursor-pointer select-none">
+                <input type="checkbox" id="eligibilityConfirm" required="" class="mt-1 w-4 h-4 rounded border-slate-300 text-nordic-700 focus:ring-nordic-700">
+                <span class="text-xs sm:text-sm text-slate-700">
+                  I confirm that I am a member of the Transducers International Steering Committee (ISC) (and not a member of the 2027 Award Committee), and that the nominee(s) (individual or team of up to 3 members) meet the eligibility criteria above. <span class="text-red-600">*</span>
+                </span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="button" onclick="nextStep(1)" class="inline-flex items-center gap-2 bg-nordic-900 hover:bg-nordic-800 text-white font-semibold text-sm px-6 py-3 rounded-xl shadow-sm transition">
+            <span>Continue to Section 2: Nominator</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 2: NOMINATOR INFORMATION                          -->
+      <!-- ========================================================= -->
+      <section id="section-2" class="step-section step-transition hidden space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="h-1.5 bg-nordic-800"></div>
+          <div class="p-6 sm:p-8 space-y-6">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-nordic-700">Section 2 of 5</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-nordic-900 mt-1">
+                Nominator Information
+              </h2>
+              <p class="text-sm text-slate-600 mt-1">
+                Please provide your details as the ISC member submitting this nomination.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-5">
+              <div>
+                <label for="nominatorEmail" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                  Nominator Official Email Address <span class="text-red-600">*</span>
+                </label>
+                <p class="text-xs text-slate-500 mb-1.5">
+                  Used to verify ISC membership and record your submission confirmation.
+                </p>
+                <input type="email" id="nominatorEmail" name="nominatorEmail" required="" placeholder="e.g., name@university.edu" class="w-full sm:max-w-md rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition">
+              </div>
+
+              <div>
+                <label for="nominatorName" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                  Nominator Last Name and First Name <span class="text-red-600">*</span>
+                </label>
+                <input type="text" id="nominatorName" name="nominatorName" required="" placeholder="e.g., Curie, Marie" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition">
+              </div>
+
+              <div>
+                <label for="nominatorAffiliation" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                  Nominator Affiliation (Institution, City, Country) <span class="text-red-600">*</span>
+                </label>
+                <input type="text" id="nominatorAffiliation" name="nominatorAffiliation" required="" placeholder="e.g., KTH Royal Institute of Technology, Stockholm, Sweden" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition">
+              </div>
+
+              <div>
+                <label for="nominatorRelation" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                  Relation to Nominee(s) <span class="text-red-600">*</span>
+                </label>
+                <p class="text-xs text-slate-500 mb-2">
+                  Please state your professional relationship with the candidate(s) and disclose any potential conflict of interest (e.g., former PhD/postdoc advisor, co-author, colleague, or independent ISC member).
+                </p>
+                <textarea id="nominatorRelation" name="nominatorRelation" rows="3" required="" placeholder="Describe your professional relationship to the nominee(s)..." class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <button type="button" onclick="goToStep(1)" class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-sm px-5 py-2.5 rounded-xl transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            <span>Previous</span>
+          </button>
+          <button type="button" onclick="nextStep(2)" class="inline-flex items-center gap-2 bg-nordic-900 hover:bg-nordic-800 text-white font-semibold text-sm px-6 py-3 rounded-xl shadow-sm transition">
+            <span>Continue to Section 3: Nominee</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 3: NOMINEE DETAILS & INDEPENDENT REFEREES         -->
+      <!-- ========================================================= -->
+      <section id="section-3" class="step-section step-transition hidden space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="h-1.5 bg-nordic-800"></div>
+          <div class="p-6 sm:p-8 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-nordic-700">Section 3 of 5</span>
+                <h2 class="text-xl sm:text-2xl font-bold text-nordic-900 mt-1">
+                  Nominee(s) Information &amp; Independent Referees
+                </h2>
+                <p class="text-sm text-slate-600 mt-1">
+                  Nominate an <strong>individual</strong> or an <strong>interdisciplinary team of up to 3 members</strong>.
+                </p>
+              </div>
+
+              <!-- Nomination Category Switcher -->
+              <div class="inline-flex rounded-xl bg-nordic-50 p-1 border border-slate-200 shrink-0 self-start">
+                <button type="button" id="mode-individual-btn" onclick="setNominationType('individual')" class="px-3.5 py-2 rounded-lg text-xs font-bold transition bg-nordic-900 text-white shadow-xs">
+                  Individual (1 nominee)
+                </button>
+                <button type="button" id="mode-team-btn" onclick="setNominationType('team')" class="px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-600 hover:text-nordic-900">
+                  Interdisciplinary Team (2–3)
+                </button>
+              </div>
+            </div>
+
+            <!-- Team Controls Bar -->
+            <div id="team-controls-bar" class="hidden bg-nordic-50 border border-nordic-100 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="text-xs sm:text-sm text-nordic-900">
+                <strong>Interdisciplinary Team Nomination:</strong> Add up to 3 team members (all members must be ≤ 35 years old on 24 June 2027, with career break allowances).
+              </div>
+              <button type="button" id="add-member-btn" onclick="addTeamMember()" class="inline-flex items-center gap-1.5 bg-nordic-700 hover:bg-nordic-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-xs transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                </svg>
+                <span>Add Member 3</span>
+              </button>
+            </div>
+
+            <!-- Dynamic Nominee Member Cards Container -->
+            <div id="nominees-container" class="space-y-6">
+              <!-- Member 1 (Primary / Individual Nominee) -->
+              <div id="nominee-card-1" class="border border-slate-200 rounded-xl p-5 bg-white space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                  <span id="member-1-badge" class="text-xs font-bold uppercase tracking-wider text-nordic-800">
+                    Nominee Details
+                  </span>
+                  <span class="text-[11px] font-medium text-slate-500">Required</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="sm:col-span-2">
+                    <label for="nomineeName_1" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                      Last Name and First Name (e.g., Einstein, Albert) <span class="text-red-600">*</span>
+                    </label>
+                    <input type="text" id="nomineeName_1" required="" placeholder="e.g., Einstein, Albert" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition">
+                  </div>
+
+                  <div class="sm:col-span-2">
+                    <label for="nomineeAffiliation_1" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                      Affiliation &amp; Personal Webpage <span class="text-red-600">*</span>
+                    </label>
+                    <p class="text-xs text-slate-500 mb-1.5">
+                      Full institutional/company address, including link to personal or research group webpage if available.
+                    </p>
+                    <textarea id="nomineeAffiliation_1" rows="2" required="" placeholder="Department, Institution / Company, Street, Postal Code, City, Country
+Webpage: https://..." class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition"></textarea>
+                  </div>
+
+                  <div>
+                    <label for="nomineeAge_1" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                      Age / Date of Birth (≤ 35 years old on 24 June 2027) <span class="text-red-600">*</span>
+                    </label>
+                    <input type="text" id="nomineeAge_1" required="" placeholder="e.g., 33 years old (DOB: 14 March 1994)" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition">
+                  </div>
+
+                  <div>
+                    <label for="careerBreaks_1" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                      Career Breaks (if applicable)
+                    </label>
+                    <input type="text" id="careerBreaks_1" placeholder="Optional — e.g., 12 months parental leave (2024)" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Member 2 (Hidden in Individual Mode) -->
+              <div id="nominee-card-2" class="hidden border border-slate-200 rounded-xl p-5 bg-nordic-50/40 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-200/80 pb-2.5">
+                  <span class="text-xs font-bold uppercase tracking-wider text-nordic-800">
+                    Team Member 2
+                  </span>
+                  <span class="text-[11px] font-medium text-nordic-700">Required for Team Nomination</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="sm:col-span-2">
+                    <label for="nomineeName_2" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                      Last Name and First Name <span class="text-red-600">*</span>
+                    </label>
+                    <input type="text" id="nomineeName_2" placeholder="e.g., Meitner, Lise" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition">
+                  </div>
+
+                  <div class="sm:col-span-2">
+                    <label for="nomineeAffiliation_2" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                      Affiliation &amp; Personal Webpage <span class="text-red-600">*</span>
+                    </label>
+                    <textarea id="nomineeAffiliation_2" rows="2" placeholder="Department, Institution / Company, Address, Country
+Webpage: https://..." class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition"></textarea>
+                  </div>
+
+                  <div>
+                    <label for="nomineeAge_2" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                      Age / Date of Birth (≤ 35 years old) <span class="text-red-600">*</span>
+                    </label>
+                    <input type="text" id="nomineeAge_2" placeholder="e.g., 32 years old (DOB: 7 Nov 1994)" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition">
+                  </div>
+
+                  <div>
+                    <label for="careerBreaks_2" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                      Career Breaks (if applicable)
+                    </label>
+                    <input type="text" id="careerBreaks_2" placeholder="Optional" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Member 3 (Optional 3rd Team Member) -->
+              <div id="nominee-card-3" class="hidden border border-slate-200 rounded-xl p-5 bg-nordic-50/40 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-200/80 pb-2.5">
+                  <span class="text-xs font-bold uppercase tracking-wider text-nordic-800">
+                    Team Member 3 (Maximum 3 Members)
+                  </span>
+                  <button type="button" onclick="removeThirdMember()" class="text-xs font-semibold text-red-600 hover:text-red-700 hover:underline">
+                    Remove Member 3
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="sm:col-span-2">
+                    <label for="nomineeName_3" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                      Last Name and First Name <span class="text-red-600">*</span>
+                    </label>
+                    <input type="text" id="nomineeName_3" placeholder="e.g., Bohr, Niels" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition">
+                  </div>
+
+                  <div class="sm:col-span-2">
+                    <label for="nomineeAffiliation_3" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                      Affiliation &amp; Personal Webpage <span class="text-red-600">*</span>
+                    </label>
+                    <textarea id="nomineeAffiliation_3" rows="2" placeholder="Department, Institution / Company, Address, Country
+Webpage: https://..." class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition"></textarea>
+                  </div>
+
+                  <div>
+                    <label for="nomineeAge_3" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                      Age / Date of Birth (≤ 35 years old) <span class="text-red-600">*</span>
+                    </label>
+                    <input type="text" id="nomineeAge_3" placeholder="e.g., 34 years old (DOB: 7 Oct 1992)" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition">
+                  </div>
+
+                  <div>
+                    <label for="careerBreaks_3" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                      Career Breaks (if applicable)
+                    </label>
+                    <input type="text" id="careerBreaks_3" placeholder="Optional" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Research Database Links -->
+            <div>
+              <label for="researchLinks" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                Links to Nominee(s) Research Databases &amp; Profiles
+              </label>
+              <p class="text-xs text-slate-500 mb-2">
+                Provide URLs for Google Scholar, Web of Science, Scopus, ORCID, LinkedIn, or patent databases for the candidate (or each team member).
+              </p>
+              <textarea id="researchLinks" name="researchLinks" rows="3" placeholder="Google Scholar: https://scholar.google.com/...
+Web of Science / Scopus / ORCID: https://...
+LinkedIn: https://www.linkedin.com/in/..." class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition"></textarea>
+            </div>
+
+            <!-- Independent Referees Subsection -->
+            <div class="pt-4 border-t border-slate-200 space-y-4">
+              <div>
+                <h3 class="text-base font-bold text-nordic-900">
+                  Independent Topical Experts / Referees (2 Referees)
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+                  Provide 2 topical experts (name, affiliation, email address) who can be contacted as independent referees. <strong>Please avoid any perceivable Conflict of Interest (COI)</strong> with the nominee(s).
+                </p>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Referee 1 -->
+                <div class="bg-nordic-50/70 rounded-xl p-4 border border-slate-200 space-y-3">
+                  <div class="text-xs font-bold uppercase tracking-wider text-nordic-800">Referee 1</div>
+                  <div>
+                    <label for="ref1Name" class="block text-xs font-semibold text-slate-700 mb-1">Full Name &amp; Title</label>
+                    <input type="text" id="ref1Name" placeholder="e.g., Prof. Jane Doe" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-nordic-700 outline-none">
+                  </div>
+                  <div>
+                    <label for="ref1Affiliation" class="block text-xs font-semibold text-slate-700 mb-1">Affiliation (Institution, Country)</label>
+                    <input type="text" id="ref1Affiliation" placeholder="e.g., ETH Zurich, Switzerland" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-nordic-700 outline-none">
+                  </div>
+                  <div>
+                    <label for="ref1Email" class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+                    <input type="email" id="ref1Email" placeholder="e.g., jane.doe@ethz.ch" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-nordic-700 outline-none">
+                  </div>
+                </div>
+
+                <!-- Referee 2 -->
+                <div class="bg-nordic-50/70 rounded-xl p-4 border border-slate-200 space-y-3">
+                  <div class="text-xs font-bold uppercase tracking-wider text-nordic-800">Referee 2</div>
+                  <div>
+                    <label for="ref2Name" class="block text-xs font-semibold text-slate-700 mb-1">Full Name &amp; Title</label>
+                    <input type="text" id="ref2Name" placeholder="e.g., Dr. Kenji Sato" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-nordic-700 outline-none">
+                  </div>
+                  <div>
+                    <label for="ref2Affiliation" class="block text-xs font-semibold text-slate-700 mb-1">Affiliation (Institution, Country)</label>
+                    <input type="text" id="ref2Affiliation" placeholder="e.g., University of Tokyo, Japan" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-nordic-700 outline-none">
+                  </div>
+                  <div>
+                    <label for="ref2Email" class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+                    <input type="email" id="ref2Email" placeholder="e.g., k.sato@u-tokyo.ac.jp" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-nordic-700 outline-none">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <button type="button" onclick="goToStep(2)" class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-sm px-5 py-2.5 rounded-xl transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            <span>Previous</span>
+          </button>
+          <button type="button" onclick="nextStep(3)" class="inline-flex items-center gap-2 bg-nordic-900 hover:bg-nordic-800 text-white font-semibold text-sm px-6 py-3 rounded-xl shadow-sm transition">
+            <span>Continue to Section 4: Highlights</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 4: SUMMARY OF MAJOR HIGHLIGHTS & IMPACT           -->
+      <!-- ========================================================= -->
+      <section id="section-4" class="step-section step-transition hidden space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="h-1.5 bg-nordic-800"></div>
+          <div class="p-6 sm:p-8 space-y-6">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-nordic-700">Section 4 of 5</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-nordic-900 mt-1">
+                Summary of Major Highlights of the Nominee(s)
+              </h2>
+              <p class="text-sm text-slate-600 mt-1">
+                Detail the candidate's scientific, technical, and/or entrepreneurial achievements and their independence.
+              </p>
+            </div>
+
+            <div class="space-y-6">
+              <div>
+                <label for="scopeRelation" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                  Relation to the TRANSDUCERS Conference Scopes <span class="text-red-600">*</span>
+                </label>
+                <p class="text-xs text-slate-500 mb-2">
+                  Specify how the nominee's work aligns with Transducers &amp; Eurosensors topics (e.g., design, fabrication, simulation, packaging, or system integration of solid-state sensors, actuators, and microsystems).
+                </p>
+                <textarea id="scopeRelation" name="scopeRelation" rows="4" required="" placeholder="Summarize the nominee's alignment with TRANSDUCERS technical scopes..." class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition"></textarea>
+              </div>
+
+              <div>
+                <label for="impactContributions" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                  Most Impactful Contributions &amp; Independence from PhD Advisors <span class="text-red-600">*</span>
+                </label>
+                <p class="text-xs text-slate-500 mb-2">
+                  What are the most impactful contributions of the nominee(s)? How did the nominee(s) contribute to the advancement of significant and sustainable research achievements or innovative product development? <strong>Emphasize how this work is based on their own ideas and mostly independent from their (PhD) advisors (and explain interdisciplinary synergy if nominating a team).</strong>
+                </p>
+                <textarea id="impactContributions" name="impactContributions" rows="6" required="" placeholder="Provide a clear narrative of key breakthroughs, lasting impact, and evidence of independent leadership..." class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition"></textarea>
+              </div>
+
+              <div>
+                <label for="commercializationComments" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                  Entrepreneurship &amp; Commercialization Activity (if applicable)
+                </label>
+                <p class="text-xs text-slate-500 mb-2">
+                  Add specific comments in case the nominee(s) started a company or driven industrial commercialization (innovation, IP/patents, general management, fundraising, marketing, and product design).
+                </p>
+                <textarea id="commercializationComments" name="commercializationComments" rows="4" placeholder="Optional — Describe spin-off/start-up creation, IP translation, product milestones, or industrial impact..." class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition"></textarea>
+              </div>
+
+              <div>
+                <label for="additionalInfo" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                  Any Additional Information Useful for the Evaluation Committee
+                </label>
+                <textarea id="additionalInfo" name="additionalInfo" rows="3" placeholder="Optional — Community service, keynotes, awards, or context for the committee..." class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-nordic-700 focus:ring-2 focus:ring-nordic-700/20 outline-none transition"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <button type="button" onclick="goToStep(3)" class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-sm px-5 py-2.5 rounded-xl transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            <span>Previous</span>
+          </button>
+          <button type="button" onclick="nextStep(4)" class="inline-flex items-center gap-2 bg-nordic-900 hover:bg-nordic-800 text-white font-semibold text-sm px-6 py-3 rounded-xl shadow-sm transition">
+            <span>Continue to Section 5: File Upload &amp; Review</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 5: SINGLE PDF UPLOAD, REVIEW & SUBMIT             -->
+      <!-- ========================================================= -->
+      <section id="section-5" class="step-section step-transition hidden space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="h-1.5 bg-gradient-to-r from-nordic-800 to-swedish-gold"></div>
+          <div class="p-6 sm:p-8 space-y-6">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-nordic-700">Section 5 of 5</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-nordic-900 mt-1">
+                Supporting Dossier Upload (Single PDF) &amp; Final Review
+              </h2>
+              <p class="text-sm text-slate-600 mt-1">
+                Please compile all required supporting materials into <strong>one single PDF file</strong> before uploading.
+              </p>
+            </div>
+
+            <!-- Required PDF Contents Checklist -->
+            <div class="bg-nordic-50 border border-slate-200 rounded-xl p-5 space-y-2.5">
+              <div class="text-sm font-bold text-nordic-900">Required Contents of the Single Merged PDF:</div>
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-700 list-disc pl-5 marker:text-nordic-700">
+                <li><strong>Short CV of nominee (~2 pages max per nominee)</strong> — for team nominations (up to 3 members), include a short CV (~2 pages max) for each team member.</li>
+                <li><strong>List of key publications</strong> (if not already accessible via the database links provided in Section 3).</li>
+                <li><strong>3–5 significant output documents</strong> (publications, patents, awards), accompanied by commentary/justification explaining why each listed output is significant and has had—or is having—lasting impact.</li>
+                <li><strong>Executive summary of commercial activities</strong> (in case of commercialization or start-up activity).</li>
+              </ul>
+            </div>
+
+            <!-- File Dropzone -->
+            <div>
+              <label class="block text-sm font-semibold text-slate-800 mb-2">
+                Upload Consolidated Nomination Package (.pdf only, max 25 MB) <span class="text-red-600">*</span>
+              </label>
+
+              <div id="drop-zone" onclick="document.getElementById('pdfUpload').click()" class="border-2 border-dashed border-slate-300 hover:border-nordic-700 bg-slate-50/70 hover:bg-nordic-50/50 rounded-xl p-6 sm:p-8 text-center cursor-pointer transition">
+                <input type="file" id="pdfUpload" accept="application/pdf,.pdf" class="hidden" onchange="handleFileSelect(event)">
+                <div id="upload-placeholder" class="space-y-2">
+                  <div class="w-12 h-12 rounded-full bg-nordic-100 text-nordic-700 mx-auto flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                    </svg>
+                  </div>
+                  <div class="text-sm font-semibold text-nordic-900">
+                    Click to select PDF or drag and drop here
+                  </div>
+                  <p class="text-xs text-slate-500">
+                    Suggested filename: <code class="bg-slate-200/70 px-1.5 py-0.5 rounded text-slate-700">TEC2027_LastName_FirstName.pdf</code>
+                  </p>
+                </div>
+
+                <div id="upload-selected" class="hidden flex items-center justify-between bg-white border border-emerald-200 rounded-lg p-4 text-left max-w-lg mx-auto shadow-xs">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-lg bg-red-50 text-red-600 font-bold text-xs flex items-center justify-center shrink-0 border border-red-100">
+                      PDF
+                    </div>
+                    <div class="min-w-0">
+                      <div id="selected-filename" class="text-sm font-semibold text-slate-900 truncate"></div>
+                      <div id="selected-filesize" class="text-xs text-slate-500"></div>
+                    </div>
+                  </div>
+                  <button type="button" onclick="clearFile(event)" class="text-xs font-semibold text-red-600 hover:text-red-700 px-2.5 py-1 rounded hover:bg-red-50 transition shrink-0">
+                    Remove
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Summary Preview Box -->
+            <div class="border border-slate-200 rounded-xl overflow-hidden">
+              <div class="bg-slate-50 px-5 py-3 border-b border-slate-200 flex items-center justify-between">
+                <span class="text-xs sm:text-sm font-bold text-nordic-900">Nomination Summary Preview</span>
+                <button type="button" onclick="populateReviewSummary()" class="text-xs font-semibold text-nordic-700 hover:underline">
+                  Refresh Preview
+                </button>
+              </div>
+              <div id="review-summary-box" class="p-5 text-xs sm:text-sm text-slate-700 space-y-3 bg-white">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <button type="button" onclick="goToStep(4)" class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-sm px-5 py-2.5 rounded-xl transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            <span>Previous</span>
+          </button>
+
+          <button type="submit" id="submit-btn" class="inline-flex items-center gap-2 bg-nordic-900 hover:bg-nordic-800 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm px-7 py-3.5 rounded-xl shadow-md transition">
+            <svg id="submit-icon" class="w-4 h-4 text-swedish-gold" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <svg id="submit-spinner" class="hidden animate-spin w-4 h-4 text-swedish-gold" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <span id="submit-btn-label">Submit TEC Award 2027 Nomination</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- CONFIRMATION RECEIPT SCREEN (POST-SUBMISSION)             -->
+      <!-- ========================================================= -->
+      <section id="section-confirmation" class="hidden step-transition">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="h-2 bg-emerald-600"></div>
+          <div class="p-6 sm:p-10 text-center space-y-5">
+            <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 mx-auto flex items-center justify-center">
+              <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+              </svg>
+            </div>
+            <div class="space-y-2 max-w-xl mx-auto">
+              <span id="receipt-mode-badge" class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold uppercase tracking-wider">
+                Nomination Recorded
+              </span>
+              <h2 class="text-2xl sm:text-3xl font-extrabold text-nordic-900">
+                Thank You for Your Nomination
+              </h2>
+              <p id="receipt-subtitle" class="text-sm text-slate-600 leading-relaxed">
+                Your nomination for the <strong>Transducers Early Career (TEC) Award 2027</strong> (Stockholm, Sweden) has been processed. Reference ID: <span id="receipt-id" class="font-mono font-bold text-nordic-900"></span>
+              </p>
+            </div>
+
+            <div id="receipt-details" class="max-w-2xl mx-auto text-left bg-nordic-50 border border-slate-200 rounded-xl p-5 text-xs sm:text-sm space-y-2"></div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button type="button" onclick="downloadReceiptText()" class="inline-flex items-center gap-2 bg-nordic-900 hover:bg-nordic-800 text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-sm transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                </svg>
+                <span>Download Nomination Record (.txt)</span>
+              </button>
+              <button type="button" onclick="resetPortal()" class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-sm px-5 py-2.5 rounded-xl transition">
+                <span>Submit Another Candidate</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </form>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-12">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <div>
+        <strong class="text-nordic-900">Transducers Early Career (TEC) Award 2027</strong> • Sponsored by Melexis, BELGIUM (5,000 USD Prize)
+      </div>
+      <div class="flex items-center gap-4">
+        <a href="https://transducers-eurosensors2027.org/" target="_blank" rel="noopener noreferrer" class="hover:text-nordic-700 transition">
+          transducers-eurosensors2027.org
+        </a>
+        <span>•</span>
+        <a href="https://transducers-eurosensors2027.org/awards/early_career_award.html" target="_blank" rel="noopener noreferrer" class="hover:text-nordic-700 transition">
+          Early Career Award Guidelines
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- CHAIR SETUP MODAL: GITHUB PAGES + GOOGLE DRIVE SETUP      -->
+  <!-- ========================================================= -->
+  <div id="chair-modal" class="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-nordic-900 text-white flex items-center justify-between border-b-2 border-swedish-gold">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold">Chair Setup: GitHub Pages &amp; Google Drive Connection</h3>
+          <p class="text-xs text-sky-200">Paste your Apps Script Web App URL below and download your configured index.html</p>
+        </div>
+        <button type="button" onclick="closeChairModal()" class="text-slate-300 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-5 text-xs sm:text-sm text-slate-700">
+        <!-- Step 1: Paste Web App URL & Download index.html -->
+        <div class="bg-amber-50/75 border border-amber-200 rounded-xl p-4 sm:p-5 space-y-3">
+          <div class="font-bold text-nordic-900 text-sm">
+            1. Paste Your Google Apps Script Web App URL &amp; Download <code class="bg-white px-1.5 py-0.5 rounded border">index.html</code>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Paste your <code class="bg-white px-1 rounded border">https://script.google.com/macros/s/.../exec</code> URL below. Clicking <strong>Download Configured index.html for GitHub Pages</strong> bakes your URL (and any edited timeline dates on Section 1) directly into the downloaded file.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="url" id="chair-webapp-url-input" placeholder="https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec" class="flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:border-nordic-700 outline-none">
+            <button type="button" onclick="saveLocalWebAppUrl()" class="bg-nordic-700 hover:bg-nordic-800 text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition shrink-0">
+              Apply URL
+            </button>
+          </div>
+
+          <label class="flex items-center gap-2.5 text-xs text-slate-700 pt-1 cursor-pointer select-none">
+            <input type="checkbox" id="hide-chair-btn-export" checked="" class="w-4 h-4 rounded border-slate-300 text-nordic-700">
+            <span>Hide the "Chair: GitHub Pages &amp; Drive Setup" button in the exported public <code class="bg-white px-1 rounded">index.html</code> (recommended for nominators)</span>
+          </label>
+
+          <div class="pt-1">
+            <button type="button" onclick="downloadConfiguredIndexHtml()" class="inline-flex items-center gap-2 bg-nordic-900 hover:bg-nordic-800 text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-sm transition">
+              <svg class="w-4 h-4 text-swedish-gold" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+              </svg>
+              <span>Download Configured index.html for GitHub Pages</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: 3-Step GitHub Pages Deployment Instructions -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-2">
+          <div class="font-bold text-nordic-900">2. Publish Free on GitHub Pages (3 Steps)</div>
+          <ol class="list-decimal pl-5 space-y-1.5 text-xs text-slate-600">
+            <li>Go to <a href="https://github.com/new" target="_blank" rel="noopener noreferrer" class="text-nordic-700 font-semibold underline">github.com/new</a>, create a <strong>Public</strong> repository named <code class="bg-slate-100 px-1 rounded">tec-award-2027</code>, and click <strong>Create repository</strong>.</li>
+            <li>Click <strong>"uploading an existing file"</strong>, drag your downloaded <code class="bg-slate-100 px-1 rounded">index.html</code> file into the browser, and click <strong>Commit changes</strong>.</li>
+            <li>Open <strong>Settings → Pages</strong>, set <em>Branch</em> to <strong>main</strong> / <strong>/(root)</strong>, and click <strong>Save</strong>. Share the resulting <code class="bg-slate-100 px-1 rounded">https://&lt;your-username&gt;.github.io/tec-award-2027/</code> link with ISC nominators!</li>
+          </ol>
+        </div>
+
+        <!-- Step 3: Backend Apps Script Reference -->
+        <div class="bg-nordic-50 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-nordic-900">3. Backend <code class="bg-white px-1 rounded border">doPost(e)</code> Apps Script (Reference)</span>
+            <button type="button" onclick="copyBackendAppsScript()" class="inline-flex items-center gap-1.5 bg-nordic-800 hover:bg-nordic-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+              <span>Copy Backend Script</span>
+            </button>
+          </div>
+          <textarea id="backend-apps-script-text" readonly="" rows="6" class="w-full rounded-lg border border-slate-300 bg-white p-3 font-mono text-[11px] text-slate-800 leading-relaxed focus:outline-none"></textarea>
+        </div>
+      </div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
+        <span id="copy-feedback" class="text-xs font-semibold text-emerald-700"></span>
+        <button type="button" onclick="closeChairModal()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-xs sm:text-sm px-4 py-2 rounded-xl transition">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION: Your Google Apps Script Web App URL is injected here when
+    // you use "Chair: GitHub Pages & Drive Setup" -> "Download Configured index.html".
+    // =========================================================================
+    const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzJa1EcgsGnc06SAB58o-Xm_uYF5N1W7i6WB6qSxyMqcwZugkr9yLDCyEIcMqLSgoUZwQ/exec";
+
+    let currentStep = 1;
+    let selectedPdfFile = null;
+    let selectedPdfBase64Clean = null;
+    let lastSubmissionText = '';
+    let nominationType = 'individual'; // 'individual' | 'team'
+    let hasThirdMember = false;
+
+    const backendAppsScriptCode = `function doPost(e) {
+  try {
+    var payload = JSON.parse(e.postData.contents);
+
+    // 1. Find or create the Google Sheet in your Google Drive
+    var sheetName = 'TEC AWARD 2027 (Responses)';
+    var files = DriveApp.getFilesByName(sheetName);
+    var ss = files.hasNext()
+      ? SpreadsheetApp.open(files.next())
+      : SpreadsheetApp.create(sheetName);
+    var sheet = ss.getSheets()[0];
+
+    // 2. Add header row if the sheet is brand new or empty
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow([
+        'Timestamp',
+        'Nominator Email',
+        'Nominator Name',
+        'Nominator Affiliation',
+        'Relation to Nominee(s)',
+        'Nomination Category',
+        'Nominee 1 Name',
+        'Nominee 1 Affiliation',
+        'Nominee 1 Age / DOB',
+        'Nominee 1 Career Breaks',
+        'Team Member 2 & 3 Details',
+        'Research Database Links',
+        'Independent Referees',
+        'Relation to TRANSDUCERS Scopes',
+        'Most Impactful Contributions & Independence',
+        'Commercialization / Start-up Comments',
+        'Additional Information',
+        'Uploaded PDF Link'
+      ]);
+      sheet.getRange(1, 1, 1, 18).setFontWeight('bold');
+    }
+
+    // 3. Save the uploaded PDF into a dedicated folder on your Google Drive
+    var pdfUrl = '';
+    if (payload.pdfBase64 && payload.pdfFileName) {
+      var folderName = 'TEC AWARD 2027 — Nominator PDFs';
+      var folders = DriveApp.getFoldersByName(folderName);
+      var folder = folders.hasNext()
+        ? folders.next()
+        : DriveApp.createFolder(folderName);
+
+      var cleanBase64 = payload.pdfBase64.split(',').pop();
+      var bytes = Utilities.base64Decode(cleanBase64);
+      var cleanNominee = (payload.nominee1Name || 'Nominee').replace(/[^a-zA-Z0-9_-]/g, '_');
+      var fileName = 'TEC2027_' + cleanNominee + '_' + payload.pdfFileName;
+      var blob = Utilities.newBlob(bytes, 'application/pdf', fileName);
+      var savedFile = folder.createFile(blob);
+      pdfUrl = savedFile.getUrl();
+    }
+
+    // 4. Append all nomination fields as a new row in the Google Sheet
+    sheet.appendRow([
+      new Date(),
+      payload.nominatorEmail || '',
+      payload.nominatorName || '',
+      payload.nominatorAffiliation || '',
+      payload.relationToNominee || '',
+      payload.nominationCategory || '',
+      payload.nominee1Name || '',
+      payload.nominee1Affiliation || '',
+      payload.nominee1Age || '',
+      payload.nominee1CareerBreaks || '',
+      payload.teamMembersDetails || '',
+      payload.databaseLinks || '',
+      payload.referees || '',
+      payload.conferenceScopes || '',
+      payload.impactContributions || '',
+      payload.startupComments || '',
+      payload.additionalInfo || '',
+      pdfUrl
+    ]);
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'success', pdfUrl: pdfUrl }))
+      .setMimeType(ContentService.MimeType.JSON);
+
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
+    function getActiveWebAppUrl() {
+      const saved = localStorage.getItem('tec2027_webapp_url');
+      return (saved && saved.trim()) ? saved.trim() : APPS_SCRIPT_WEB_APP_URL.trim();
+    }
+
+    function updateConnectionBadge() {
+      const url = getActiveWebAppUrl();
+      const badge = document.getElementById('connection-badge');
+      if (url && url.startsWith('https://script.google.com/')) {
+        badge.textContent = 'Connected to Google Drive';
+        badge.className = 'font-semibold text-emerald-300';
+      } else {
+        badge.textContent = 'Demo / Local Mode';
+        badge.className = 'font-semibold text-amber-300';
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateStepperUI();
+      setupDragAndDrop();
+      document.getElementById('backend-apps-script-text').value = backendAppsScriptCode;
+      const existingUrl = getActiveWebAppUrl();
+      if (existingUrl) {
+        document.getElementById('chair-webapp-url-input').value = existingUrl;
+      }
+      updateConnectionBadge();
+    });
+
+    function syncTimelineEdits() {
+      ['date-open', 'date-deadline', 'date-eval', 'date-ceremony'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.textContent.trim()) {
+          el.textContent = 'TBD';
+        }
+      });
+    }
+
+    function showBanner(type, title, message) {
+      const banner = document.getElementById('status-banner');
+      const icon = document.getElementById('status-icon');
+      const titleEl = document.getElementById('status-title');
+      const msgEl = document.getElementById('status-message');
+
+      banner.classList.remove('hidden', 'bg-red-50', 'border-red-200', 'text-red-800', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+
+      if (type === 'error') {
+        banner.classList.add('bg-red-50', 'border-red-200', 'text-red-800');
+        icon.innerHTML = '<svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+      } else {
+        banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+        icon.innerHTML = '<svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+      }
+
+      titleEl.textContent = title;
+      msgEl.textContent = message;
+      banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function hideBanner() {
+      document.getElementById('status-banner').classList.add('hidden');
+    }
+
+    function updateStepperUI() {
+      for (let i = 1; i <= 5; i++) {
+        const btn = document.getElementById(`step-btn-${i}`);
+        const num = btn.querySelector('.step-num');
+        btn.classList.remove('bg-nordic-900', 'text-white', 'bg-nordic-100', 'text-nordic-900', 'text-slate-500', 'hover:bg-slate-100');
+        num.classList.remove('bg-swedish-gold', 'text-nordic-950', 'bg-nordic-700', 'text-white', 'bg-slate-200', 'text-slate-600');
+
+        if (i === currentStep) {
+          btn.classList.add('bg-nordic-900', 'text-white');
+          num.classList.add('bg-swedish-gold', 'text-nordic-950');
+        } else if (i < currentStep) {
+          btn.classList.add('bg-nordic-100', 'text-nordic-900');
+          num.classList.add('bg-nordic-700', 'text-white');
+        } else {
+          btn.classList.add('text-slate-500', 'hover:bg-slate-100');
+          num.classList.add('bg-slate-200', 'text-slate-600');
+        }
+      }
+    }
+
+    function goToStep(stepNumber) {
+      if (stepNumber > currentStep) {
+        for (let s = currentStep; s < stepNumber; s++) {
+          if (!validateStep(s)) return;
+        }
+      }
+      hideBanner();
+      currentStep = stepNumber;
+      document.querySelectorAll('.step-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById('section-confirmation').classList.add('hidden');
+      const target = document.getElementById(`section-${stepNumber}`);
+      if (target) target.classList.remove('hidden');
+      if (stepNumber === 5) populateReviewSummary();
+      updateStepperUI();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function nextStep(fromStep) {
+      if (validateStep(fromStep)) {
+        goToStep(fromStep + 1);
+      }
+    }
+
+    function validateStep(step) {
+      hideBanner();
+      if (step === 1) {
+        const confirmBox = document.getElementById('eligibilityConfirm');
+        if (!confirmBox.checked) {
+          confirmBox.focus();
+          showBanner('error', 'Eligibility Confirmation Required', 'Please confirm your ISC membership and that the nominee(s) meet the TEC Award 2027 criteria.');
+          return false;
+        }
+      } else if (step === 2) {
+        const email = document.getElementById('nominatorEmail');
+        const name = document.getElementById('nominatorName');
+        const aff = document.getElementById('nominatorAffiliation');
+        const rel = document.getElementById('nominatorRelation');
+        if (!email.value.trim() || !email.checkValidity()) {
+          email.focus();
+          showBanner('error', 'Valid Email Required', 'Please enter your official ISC nominator email address.');
+          return false;
+        }
+        if (!name.value.trim() || !aff.value.trim() || !rel.value.trim()) {
+          showBanner('error', 'Missing Nominator Information', 'Please complete all required fields in Section 2 (Email, Name, Affiliation, and Relation to Nominee).');
+          return false;
+        }
+      } else if (step === 3) {
+        const activeIndices = nominationType === 'individual' ? [1] : (hasThirdMember ? [1, 2, 3] : [1, 2]);
+        for (const idx of activeIndices) {
+          const nomName = document.getElementById(`nomineeName_${idx}`);
+          const nomAff = document.getElementById(`nomineeAffiliation_${idx}`);
+          const nomAge = document.getElementById(`nomineeAge_${idx}`);
+          if (!nomName.value.trim() || !nomAff.value.trim() || !nomAge.value.trim()) {
+            const label = nominationType === 'team' ? `Team Member ${idx}` : 'the nominee';
+            showBanner('error', 'Missing Nominee Details', `Please provide the full name, affiliation, and age/date of birth for ${label}.`);
+            return false;
+          }
+        }
+      } else if (step === 4) {
+        const scope = document.getElementById('scopeRelation');
+        const impact = document.getElementById('impactContributions');
+        if (!scope.value.trim() || !impact.value.trim()) {
+          showBanner('error', 'Missing Summary Highlights', 'Please describe the relation to TRANSDUCERS scopes and the nominee(s)’ most impactful independent contributions.');
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function setNominationType(type) {
+      nominationType = type;
+      const indBtn = document.getElementById('mode-individual-btn');
+      const teamBtn = document.getElementById('mode-team-btn');
+      const teamBar = document.getElementById('team-controls-bar');
+      const card2 = document.getElementById('nominee-card-2');
+      const card3 = document.getElementById('nominee-card-3');
+      const badge1 = document.getElementById('member-1-badge');
+
+      if (type === 'individual') {
+        indBtn.classList.add('bg-nordic-900', 'text-white', 'shadow-xs');
+        indBtn.classList.remove('text-slate-600', 'hover:text-nordic-900');
+        teamBtn.classList.remove('bg-nordic-900', 'text-white', 'shadow-xs');
+        teamBtn.classList.add('text-slate-600', 'hover:text-nordic-900');
+
+        teamBar.classList.add('hidden');
+        card2.classList.add('hidden');
+        card3.classList.add('hidden');
+        badge1.textContent = 'Nominee Details';
+      } else {
+        teamBtn.classList.add('bg-nordic-900', 'text-white', 'shadow-xs');
+        teamBtn.classList.remove('text-slate-600', 'hover:text-nordic-900');
+        indBtn.classList.remove('bg-nordic-900', 'text-white', 'shadow-xs');
+        indBtn.classList.add('text-slate-600', 'hover:text-nordic-900');
+
+        teamBar.classList.remove('hidden');
+        card2.classList.remove('hidden');
+        badge1.textContent = 'Team Member 1 (Lead / Primary Contact)';
+        if (hasThirdMember) {
+          card3.classList.remove('hidden');
+          document.getElementById('add-member-btn').classList.add('hidden');
+        } else {
+          document.getElementById('add-member-btn').classList.remove('hidden');
+        }
+      }
+      hideBanner();
+    }
+
+    function addTeamMember() {
+      hasThirdMember = true;
+      document.getElementById('nominee-card-3').classList.remove('hidden');
+      document.getElementById('add-member-btn').classList.add('hidden');
+    }
+
+    function removeThirdMember() {
+      hasThirdMember = false;
+      document.getElementById('nominee-card-3').classList.add('hidden');
+      document.getElementById('add-member-btn').classList.remove('hidden');
+      ['nomineeName_3', 'nomineeAffiliation_3', 'nomineeAge_3', 'careerBreaks_3'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+    }
+
+    function setupDragAndDrop() {
+      const dropZone = document.getElementById('drop-zone');
+      if (!dropZone) return;
+      ['dragenter', 'dragover'].forEach(evtName => {
+        dropZone.addEventListener(evtName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.add('border-nordic-700', 'bg-nordic-50');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evtName => {
+        dropZone.addEventListener(evtName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove('border-nordic-700', 'bg-nordic-50');
+        });
+      });
+      dropZone.addEventListener('drop', e => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length > 0) processSelectedFile(files[0]);
+      });
+    }
+
+    function handleFileSelect(event) {
+      const files = event.target.files;
+      if (files && files.length > 0) {
+        processSelectedFile(files[0]);
+      }
+    }
+
+    function processSelectedFile(file) {
+      hideBanner();
+      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+      if (!isPdf) {
+        showBanner('error', 'Invalid File Format', 'Please upload a single consolidated PDF document (.pdf).');
+        return;
+      }
+      if (file.size > 25 * 1024 * 1024) {
+        showBanner('error', 'File Too Large', 'Please ensure the combined PDF file is under 25 MB.');
+        return;
+      }
+
+      selectedPdfFile = file;
+      selectedPdfBase64Clean = null;
+
+      // Read file as pure Base64 string (without data URL prefix) for Utilities.base64Decode()
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const result = evt.target.result || '';
+        selectedPdfBase64Clean = result.includes(',') ? result.split(',')[1] : result;
+      };
+      reader.readAsDataURL(file);
+
+      document.getElementById('upload-placeholder').classList.add('hidden');
+      document.getElementById('upload-selected').classList.remove('hidden');
+      document.getElementById('selected-filename').textContent = file.name;
+      document.getElementById('selected-filesize').textContent = `${(file.size / (1024 * 1024)).toFixed(2)} MB • Ready for submission`;
+      populateReviewSummary();
+    }
+
+    function clearFile(event) {
+      event.stopPropagation();
+      selectedPdfFile = null;
+      selectedPdfBase64Clean = null;
+      document.getElementById('pdfUpload').value = '';
+      document.getElementById('upload-selected').classList.add('hidden');
+      document.getElementById('upload-placeholder').classList.remove('hidden');
+      populateReviewSummary();
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '<span class="text-slate-400 italic">Not provided</span>';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\n/g, '<br>');
+    }
+
+    function populateReviewSummary() {
+      const box = document.getElementById('review-summary-box');
+      const data = collectFormData();
+
+      const membersHtml = data.nominees.map((m, idx) => `
+        <div class="bg-nordic-50/70 rounded-lg p-3 border border-slate-200/80 space-y-1">
+          <div class="font-semibold text-nordic-900">
+            ${data.nominationType === 'team' ? `Team Member ${idx + 1}: ` : 'Nominee: '}${escapeHtml(m.name)}
+            <span class="font-normal text-slate-600">(${escapeHtml(m.age)})</span>
+          </div>
+          <div class="text-xs text-slate-600">${escapeHtml(m.affiliation)}</div>
+          ${m.careerBreaks ? `<div class="text-xs text-slate-500">Career breaks: ${escapeHtml(m.careerBreaks)}</div>` : ''}
+        </div>
+      `).join('');
+
+      box.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-3 border-b border-slate-100">
+          <div><span class="font-semibold text-nordic-900">Nominator:</span> ${escapeHtml(data.nominatorName)} (${escapeHtml(data.nominatorEmail)})</div>
+          <div><span class="font-semibold text-nordic-900">Nominator Affiliation:</span> ${escapeHtml(data.nominatorAffiliation)}</div>
+          <div class="sm:col-span-2"><span class="font-semibold text-nordic-900">Nomination Category:</span> ${escapeHtml(data.nominationCategory)}</div>
+        </div>
+        <div class="pb-3 border-b border-slate-100 space-y-2">
+          <span class="font-semibold text-nordic-900 block">Candidate(s):</span>
+          ${membersHtml}
+        </div>
+        <div class="pb-3 border-b border-slate-100">
+          <span class="font-semibold text-nordic-900">Independent Referees:</span><br>
+          ${escapeHtml(data.referees)}
+        </div>
+        <div>
+          <span class="font-semibold text-nordic-900">Attached Single PDF:</span>
+          ${selectedPdfFile ? `<span class="text-emerald-700 font-semibold">${escapeHtml(selectedPdfFile.name)}</span>` : '<span class="text-red-600 font-semibold">No PDF uploaded yet</span>'}
+        </div>
+      `;
+    }
+
+    function collectFormData() {
+      const ref1Name = document.getElementById('ref1Name').value.trim();
+      const ref1Aff = document.getElementById('ref1Affiliation').value.trim();
+      const ref1Email = document.getElementById('ref1Email').value.trim();
+      const ref1 = [ref1Name, ref1Aff, ref1Email].filter(Boolean).join(' — ');
+
+      const ref2Name = document.getElementById('ref2Name').value.trim();
+      const ref2Aff = document.getElementById('ref2Affiliation').value.trim();
+      const ref2Email = document.getElementById('ref2Email').value.trim();
+      const ref2 = [ref2Name, ref2Aff, ref2Email].filter(Boolean).join(' — ');
+
+      const activeIndices = nominationType === 'individual' ? [1] : (hasThirdMember ? [1, 2, 3] : [1, 2]);
+      const nominees = activeIndices.map(idx => ({
+        name: document.getElementById(`nomineeName_${idx}`).value.trim(),
+        affiliation: document.getElementById(`nomineeAffiliation_${idx}`).value.trim(),
+        age: document.getElementById(`nomineeAge_${idx}`).value.trim(),
+        careerBreaks: document.getElementById(`careerBreaks_${idx}`).value.trim(),
+      }));
+
+      const teamMembersDetails = nominees.slice(1).map((m, i) =>
+        `Member ${i + 2}: ${m.name} | Age/DOB: ${m.age} | Affiliation: ${m.affiliation}${m.careerBreaks ? ' | Career breaks: ' + m.careerBreaks : ''}`
+      ).join('\n');
+
+      const refereesCombined = [
+        ref1 ? `Referee 1: ${ref1}` : '',
+        ref2 ? `Referee 2: ${ref2}` : ''
+      ].filter(Boolean).join('\n');
+
+      return {
+        nominationType,
+        nominationCategory: nominationType === 'team'
+          ? `Interdisciplinary Team (${nominees.length} members)`
+          : 'Individual (1 nominee)',
+        nominees,
+        nominatorEmail: document.getElementById('nominatorEmail').value.trim(),
+        nominatorName: document.getElementById('nominatorName').value.trim(),
+        nominatorAffiliation: document.getElementById('nominatorAffiliation').value.trim(),
+        relationToNominee: document.getElementById('nominatorRelation').value.trim(),
+        nominee1Name: nominees[0]?.name || '',
+        nominee1Affiliation: nominees[0]?.affiliation || '',
+        nominee1Age: nominees[0]?.age || '',
+        nominee1CareerBreaks: nominees[0]?.careerBreaks || '',
+        teamMembersDetails,
+        databaseLinks: document.getElementById('researchLinks').value.trim(),
+        referees: refereesCombined,
+        conferenceScopes: document.getElementById('scopeRelation').value.trim(),
+        impactContributions: document.getElementById('impactContributions').value.trim(),
+        startupComments: document.getElementById('commercializationComments').value.trim(),
+        additionalInfo: document.getElementById('additionalInfo').value.trim(),
+      };
+    }
+
+    // Form Submission Handler
+    document.getElementById('tec-nomination-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      for (let s = 1; s <= 4; s++) {
+        if (!validateStep(s)) {
+          goToStep(s);
+          return;
+        }
+      }
+      if (!selectedPdfFile || !selectedPdfBase64Clean) {
+        showBanner('error', 'Single PDF Upload Required', 'Please upload the consolidated PDF dossier (CVs ~2 pages max per nominee, publications, 3–5 key outputs, and commercialization summary if applicable) before submitting.');
+        return;
+      }
+
+      hideBanner();
+      const submitBtn = document.getElementById('submit-btn');
+      const submitLabel = document.getElementById('submit-btn-label');
+      const submitIcon = document.getElementById('submit-icon');
+      const submitSpinner = document.getElementById('submit-spinner');
+
+      submitBtn.disabled = true;
+      submitIcon.classList.add('hidden');
+      submitSpinner.classList.remove('hidden');
+      submitLabel.textContent = 'Uploading PDF & Submitting Nomination...';
+
+      const data = collectFormData();
+      const refCode = `TEC2027-${Math.floor(100000 + Math.random() * 900000)}`;
+      const webAppUrl = getActiveWebAppUrl();
+
+      // Exact payload keys expected by the Backend Apps Script doPost(e)
+      const payload = {
+        referenceId: refCode,
+        nominatorEmail: data.nominatorEmail,
+        nominatorName: data.nominatorName,
+        nominatorAffiliation: data.nominatorAffiliation,
+        relationToNominee: data.relationToNominee,
+        nominationCategory: data.nominationCategory,
+        nominee1Name: data.nominee1Name,
+        nominee1Affiliation: data.nominee1Affiliation,
+        nominee1Age: data.nominee1Age,
+        nominee1CareerBreaks: data.nominee1CareerBreaks,
+        teamMembersDetails: data.teamMembersDetails,
+        databaseLinks: data.databaseLinks,
+        referees: data.referees,
+        conferenceScopes: data.conferenceScopes,
+        impactContributions: data.impactContributions,
+        startupComments: data.startupComments,
+        additionalInfo: data.additionalInfo,
+        pdfBase64: selectedPdfBase64Clean,
+        pdfFileName: selectedPdfFile.name
+      };
+
+      let transmittedToDrive = false;
+      if (webAppUrl && webAppUrl.startsWith('https://script.google.com/')) {
+        try {
+          await fetch(webAppUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          transmittedToDrive = true;
+        } catch (err) {
+          submitBtn.disabled = false;
+          submitIcon.classList.remove('hidden');
+          submitSpinner.classList.add('hidden');
+          submitLabel.textContent = 'Submit TEC Award 2027 Nomination';
+          showBanner('error', 'Transmission Error', 'Could not reach the Google Drive receiver. Please check your internet connection and try again.');
+          return;
+        }
+      }
+
+      submitBtn.disabled = false;
+      submitIcon.classList.remove('hidden');
+      submitSpinner.classList.add('hidden');
+      submitLabel.textContent = 'Submit TEC Award 2027 Nomination';
+
+      const nomineeTextBlocks = data.nominees.map((m, idx) => [
+        `--- ${data.nominationType === 'team' ? `TEAM MEMBER ${idx + 1}` : 'NOMINEE'} ---`,
+        `Name: ${m.name}`,
+        `Age / DOB: ${m.age}`,
+        `Career Breaks: ${m.careerBreaks || 'N/A'}`,
+        `Affiliation & Webpage:\n${m.affiliation}`
+      ].join('\n')).join('\n\n');
+
+      lastSubmissionText = [
+        `TRANSDUCERS EARLY CAREER (TEC) AWARD 2027 — NOMINATION RECORD`,
+        `Conference: Transducers 2027 & Eurosensors XXXIX (Stockholm, Sweden)`,
+        `Sponsor: Melexis, BELGIUM (Prize Money: 5,000 USD)`,
+        `Reference ID: ${refCode}`,
+        `Submitted On: ${new Date().toISOString()}`,
+        `------------------------------------------------------------`,
+        `1. NOMINATOR`,
+        `Name: ${data.nominatorName}`,
+        `Email: ${data.nominatorEmail}`,
+        `Affiliation: ${data.nominatorAffiliation}`,
+        `Relation to Nominee(s): ${data.relationToNominee}`,
+        `------------------------------------------------------------`,
+        `2. NOMINEE(S) [${data.nominationCategory}]`,
+        nomineeTextBlocks,
+        `\nResearch Database Links:\n${data.databaseLinks || 'N/A'}`,
+        `Independent Referees:\n${data.referees || 'N/A'}`,
+        `------------------------------------------------------------`,
+        `3. HIGHLIGHTS & IMPACT`,
+        `Relation to TRANSDUCERS Scopes:\n${data.conferenceScopes}`,
+        `\nMost Impactful Contributions & Independence:\n${data.impactContributions}`,
+        `\nCommercialization & Entrepreneurship:\n${data.startupComments || 'N/A'}`,
+        `\nAdditional Information:\n${data.additionalInfo || 'N/A'}`,
+        `------------------------------------------------------------`,
+        `4. SUPPORTING PDF FILE`,
+        `Filename: ${selectedPdfFile.name} (${(selectedPdfFile.size / (1024 * 1024)).toFixed(2)} MB)`
+      ].join('\n');
+
+      const candidateSummaryNames = data.nominees.map(m => m.name).join('; ');
+      const modeBadge = document.getElementById('receipt-mode-badge');
+      const subtitle = document.getElementById('receipt-subtitle');
+
+      if (transmittedToDrive) {
+        modeBadge.textContent = 'Submitted to Google Drive & Sheet';
+        subtitle.innerHTML = `Your nomination and PDF dossier have been transmitted to the <strong>TEC Award 2027 Committee Google Drive</strong>. Reference ID: <span class="font-mono font-bold text-nordic-900">${refCode}</span>`;
+      } else {
+        modeBadge.textContent = 'Demo / Local Mode Receipt';
+        subtitle.innerHTML = `Your nomination passed all validation checks in <strong>Demo Mode</strong> (no Apps Script Web App URL configured yet). Reference ID: <span class="font-mono font-bold text-nordic-900">${refCode}</span>`;
+      }
+
+      document.getElementById('receipt-details').innerHTML = `
+        <div><strong class="text-nordic-900">Category:</strong> ${escapeHtml(data.nominationCategory)}</div>
+        <div><strong class="text-nordic-900">Candidate(s):</strong> ${escapeHtml(candidateSummaryNames)}</div>
+        <div><strong class="text-nordic-900">Nominator:</strong> ${escapeHtml(data.nominatorName)} (${escapeHtml(data.nominatorEmail)})</div>
+        <div><strong class="text-nordic-900">Attached Dossier:</strong> ${escapeHtml(selectedPdfFile.name)}</div>
+      `;
+
+      document.querySelectorAll('.step-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById('section-confirmation').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    function downloadReceiptText() {
+      if (!lastSubmissionText) return;
+      const blob = new Blob([lastSubmissionText], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'TEC_Award_2027_Nomination_Summary.txt';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function resetPortal() {
+      document.getElementById('tec-nomination-form').reset();
+      selectedPdfFile = null;
+      selectedPdfBase64Clean = null;
+      hasThirdMember = false;
+      setNominationType('individual');
+      document.getElementById('upload-selected').classList.add('hidden');
+      document.getElementById('upload-placeholder').classList.remove('hidden');
+      goToStep(1);
+    }
+
+    // Chair Modal Controls
+    function openChairModal() {
+      document.getElementById('copy-feedback').textContent = '';
+      document.getElementById('chair-modal').classList.remove('hidden');
+    }
+
+    function closeChairModal() {
+      document.getElementById('chair-modal').classList.add('hidden');
+    }
+
+    function copyBackendAppsScript() {
+      const textarea = document.getElementById('backend-apps-script-text');
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        document.getElementById('copy-feedback').textContent = 'Copied Backend Apps Script code to clipboard!';
+      } catch (err) {
+        document.getElementById('copy-feedback').textContent = 'Please select the code above and press Ctrl+C / Cmd+C.';
+      }
+    }
+
+    function saveLocalWebAppUrl() {
+      const input = document.getElementById('chair-webapp-url-input').value.trim();
+      if (input && !input.startsWith('https://script.google.com/')) {
+        document.getElementById('copy-feedback').textContent = 'Please enter a valid https://script.google.com/macros/s/.../exec URL.';
+        return;
+      }
+      localStorage.setItem('tec2027_webapp_url', input);
+      updateConnectionBadge();
+      document.getElementById('copy-feedback').textContent = input
+        ? 'Web App URL applied! Click "Download Configured index.html for GitHub Pages" below.'
+        : 'Web App URL cleared (Demo Mode active).';
+    }
+
+    function downloadConfiguredIndexHtml() {
+      const configuredUrl = document.getElementById('chair-webapp-url-input').value.trim();
+      if (configuredUrl && !configuredUrl.startsWith('https://script.google.com/')) {
+        document.getElementById('copy-feedback').textContent = 'Please enter a valid https://script.google.com/macros/s/.../exec URL first.';
+        return;
+      }
+
+      if (configuredUrl) {
+        localStorage.setItem('tec2027_webapp_url', configuredUrl);
+        updateConnectionBadge();
+      }
+
+      const hideChairBtn = document.getElementById('hide-chair-btn-export').checked;
+      const docClone = document.documentElement.cloneNode(true);
+
+      // Clean transient UI states in exported HTML
+      const modalClone = docClone.querySelector('#chair-modal');
+      if (modalClone) modalClone.classList.add('hidden');
+      const feedbackClone = docClone.querySelector('#copy-feedback');
+      if (feedbackClone) feedbackClone.textContent = '';
+
+      if (hideChairBtn) {
+        const triggerClone = docClone.querySelector('#chair-setup-trigger');
+        if (triggerClone) triggerClone.remove();
+      }
+
+      if (configuredUrl) {
+        const badgeClone = docClone.querySelector('#connection-badge');
+        if (badgeClone) {
+          badgeClone.textContent = 'Connected to Google Drive';
+          badgeClone.className = 'font-semibold text-emerald-300';
+        }
+      }
+
+      let exportedHtml = '<!DOCTYPE html>\n' + docClone.outerHTML;
+      if (configuredUrl) {
+        exportedHtml = exportedHtml.replace(
+          /const APPS_SCRIPT_WEB_APP_URL = "[^"]*";/,
+          `const APPS_SCRIPT_WEB_APP_URL = ${JSON.stringify(configuredUrl)};`
+        );
+      }
+
+      const blob = new Blob([exportedHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      document.getElementById('copy-feedback').textContent = configuredUrl
+        ? 'Downloaded index.html with your Google Drive Web App URL baked in!'
+        : 'Downloaded index.html (note: no Web App URL was entered yet).';
+    }
+  </script>
+
+</body></html>
